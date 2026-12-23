@@ -49,9 +49,10 @@ public enum DeterministicColor {
                 })
             return (fillColor, textColor)
         #elseif canImport(AppKit)
+            let token = hashToken(string)
             let fillColor = Color(
                 nsColor: NSColor(
-                    name: NSColor.Name("DeterministicColor.Topic.bg.\(hashToken(string))"),
+                    name: NSColor.Name("DeterministicColor.Topic.bg.\(token)"),
                     dynamicProvider: { appearance in
                         let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
                         let out = generate(for: string, isDark: isDark)
@@ -62,7 +63,7 @@ public enum DeterministicColor {
                 ))
             let textColor = Color(
                 nsColor: NSColor(
-                    name: NSColor.Name("DeterministicColor.Topic.fg.\(hashToken(string))"),
+                    name: NSColor.Name("DeterministicColor.Topic.fg.\(token)"),
                     dynamicProvider: { appearance in
                         let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
                         let out = generate(for: string, isDark: isDark)
@@ -273,7 +274,14 @@ public enum DeterministicColor {
 
     private static func hashToken(_ s: String) -> String {
         let d = SHA256.hash(data: Data(s.utf8))
-        return d.compactMap { String(format: "%02x", $0) }.prefix(12).joined()
+        let hex = Array("0123456789abcdef".utf8)
+        var bytes = [UInt8]()
+        bytes.reserveCapacity(24)
+        for b in d.prefix(12) {
+            bytes.append(hex[Int(b >> 4)])
+            bytes.append(hex[Int(b & 15)])
+        }
+        return String(decoding: bytes, as: UTF8.self)
     }
 
     private static func oklchToLinearSRGB(l: Double, c: Double, hDeg: Double) -> LinRGB {
